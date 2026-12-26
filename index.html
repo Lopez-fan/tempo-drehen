@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Tempo drehen</title>
+<meta name="description" content="Songs schneller oder langsamer machen, die Tonhöhe bleibt gleich. Alles läuft auf deinem Gerät.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Archivo;font-weight:400 800;font-stretch:75% 125%;font-display:swap;src:url(archivo-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Archivo;font-weight:400 800;font-stretch:75% 125%;font-display:swap;src:url(archivo-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{color-scheme:light dark;--red:light-dark(#f4513a,#5e1710);--on:light-dark(#210704,#ffe9e3);--bg:light-dark(#fff,#1a0b09);--ink:light-dark(#210704,#ffe9e3);--soft:light-dark(#6d4a44,#d3aaa1);--line:light-dark(#ecd6d1,#46231d);--sky:#bfe6ff;--key:light-dark(#210704,#ffe9e3);--keyink:light-dark(#fff,#2a0d08)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px)}.in{max-width:1080px;margin:auto}
+#deck{background:var(--red);color:var(--on);overflow:hidden}
+h1{font-size:clamp(34px,6vw,52px);font-weight:800;font-stretch:115%;line-height:1.05;margin:0 0 8px;letter-spacing:-.02em}
+h2{font-size:24px;font-weight:800;font-stretch:110%;margin:0 0 12px}
+p{margin:0;max-width:60ch}
+#top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center;margin-top:24px}
+#rec{width:100%;display:block;overflow:visible}#rec text{font-family:Archivo,Arial,sans-serif;font-weight:800;fill:#210704;text-anchor:middle}
+#spin{transform-origin:200px 200px;animation:s 1.8s linear infinite paused}#rec.on #spin{animation-play-state:running}@keyframes s{to{transform:rotate(360deg)}}
+#arm{transform-origin:372px 52px;transform:rotate(-14deg);transition:transform .5s}#rec.on #arm{transform:rotate(0)}
+#bar{transition:stroke-dashoffset .2s}
+fieldset{border:0;padding:0;margin:0 0 20px}legend,.lab{font-weight:700;padding:0;margin-bottom:8px;display:block}
+.chips{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+button,.pick{font:inherit;font-weight:700;color:inherit;min-height:44px;border:2px solid currentColor;border-radius:10px;background:none;padding:6px 14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+.chips button{padding:6px 0}
+button[aria-pressed=true]{background:var(--on);color:var(--red);border-color:var(--on)}
+#list button[aria-pressed=true]{background:var(--key);color:var(--keyink);border-color:var(--key)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible,.pick:focus-within{outline:3px solid var(--sky);outline-offset:3px}
+.fade{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:10px;align-items:center}.fade button{padding:0;font-size:22px}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:52px;margin:0;background:linear-gradient(var(--on),var(--on)) center/100% 6px no-repeat;cursor:grab;touch-action:pan-y}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:48px;border-radius:6px;border:2px solid #210704;background:linear-gradient(90deg,#fff 0 42%,#210704 42% 58%,#d9d4d2 58%)}
+input[type=range]::-moz-range-thumb{width:26px;height:44px;border-radius:6px;border:2px solid #210704;background:linear-gradient(90deg,#fff 0 42%,#210704 42% 58%,#d9d4d2 58%)}
+.ticks{display:flex;justify-content:space-between;font-size:14px;margin:0 54px;font-variant-numeric:tabular-nums}.ticks span{width:34px;text-align:center}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+input[type=text],select{font:inherit;font-weight:700;color:inherit;background:none;border:2px solid currentColor;border-radius:10px;min-height:44px;padding:6px 12px}
+#ziel{width:100px}select{width:100%;max-width:320px}::placeholder{color:currentColor;opacity:.65}option{color:#210704;background:#fff}
+.note{font-size:14px;margin-top:8px;min-height:21px}
+.pick,.go{background:var(--key);color:var(--keyink);border-color:var(--key);min-height:56px;font-size:18px;padding:10px 24px}
+.pick{position:relative;overflow:hidden}.pick input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+#acts{margin:0 0 22px}#drop.over{outline:4px dashed var(--sky);outline-offset:-10px}
+#list{list-style:none;margin:0;padding:0}#list li{border-top:1px solid var(--line);padding:16px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 20px;align-items:center}
+#list b{overflow-wrap:anywhere;display:block;line-height:1.3}#list small,.soft{font-size:14px;color:var(--soft)}
+.len{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;gap:4px 10px;align-items:center;font-size:14px;font-variant-numeric:tabular-nums;max-width:560px}
+.len i{height:12px;border-radius:6px;background:var(--line);display:block}.len i.n{background:var(--red)}.len span:nth-child(3n){text-align:right;font-weight:700}
+#list .err{color:light-dark(#a81500,#ffab9c);font-weight:700}
+#facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;border-top:1px solid var(--line);padding-top:28px}#facts h3{margin:0 0 4px;font-size:17px}
+@media(max-width:700px){#top{grid-template-columns:minmax(0,1fr);gap:12px;margin-top:12px}#rec{width:min(72vw,300px);margin:auto}#list li{grid-template-columns:minmax(0,1fr)}#facts{grid-template-columns:minmax(0,1fr)}.pick,#go{width:100%}#list .go{flex:1 1 150px}.chips{gap:5px}.chips button{font-size:15px}select{max-width:none}}
+@media(prefers-reduced-motion:reduce){#spin{animation:none}#arm,#bar{transition:none}}
+</style></head><body>
+<main id="drop">
+<section class="band" id="deck"><div class="in">
+<h1>Tempo drehen</h1>
+<p>Songs schneller oder langsamer machen. Die Tonhöhe bleibt gleich.</p>
+<div id="top">
+<svg id="rec" viewBox="0 0 420 400" role="img" aria-label="Schallplatte mit der eingestellten Prozentzahl">
+<circle cx="208" cy="212" r="190" fill="#210704" opacity=".25"/>
+<g id="spin"><circle cx="200" cy="200" r="190" fill="#17100f"/><g fill="none" stroke="#3b302e"><circle cx="200" cy="200" r="176"/><circle cx="200" cy="200" r="163" stroke-width="2"/><circle cx="200" cy="200" r="149"/><circle cx="200" cy="200" r="136"/><circle cx="200" cy="200" r="122" stroke-width="2"/><circle cx="200" cy="200" r="109"/></g>
+<path d="M200 200 128 24A190 190 0 0 1 188 10ZM200 200 272 376A190 190 0 0 1 212 390Z" fill="#fff" opacity=".13"/><circle cx="200" cy="200" r="92" fill="#bfe6ff"/><path d="M200 118a82 82 0 0 1 82 82" fill="none" stroke="#f4513a" stroke-width="7"/></g>
+<circle id="bar" cx="200" cy="200" r="186" fill="none" stroke="#bfe6ff" stroke-width="8" stroke-dasharray="1169" stroke-dashoffset="1169" transform="rotate(-90 200 200)"/>
+<text id="pct" x="200" y="211" font-size="46">+2 %</text><text id="word" x="200" y="238" font-size="17">schneller</text><circle cx="200" cy="158" r="6" fill="#210704"/>
+<g id="arm"><path d="M372 52 366 236 318 292" fill="none" stroke="#210704" stroke-width="15" stroke-linejoin="round"/><path d="M372 52 366 236 318 292" fill="none" stroke="#eee8e6" stroke-width="9" stroke-linejoin="round"/><path d="m326 270 18 15-30 35-18-15Z" fill="#eee8e6" stroke="#210704" stroke-width="3"/><circle cx="372" cy="52" r="26" fill="#eee8e6" stroke="#210704" stroke-width="3"/><circle cx="372" cy="52" r="10" fill="#210704"/></g></svg>
+<div>
+<div id="acts" class="row"><label class="pick"><span id="pickt">Songs auswählen</span><input id="file" type="file" multiple accept="audio/*,.mp3,.wav,.m4a,.aac,.aif,.aiff,.flac,.ogg,.opus"></label><div class="note" id="ready" role="status" style="margin:0">Gerät wird geprüft …</div></div>
+<fieldset><legend>Wie viel schneller?</legend><div class="chips" id="chips"></div></fieldset>
+<label class="lab" for="fader">Fein einstellen, links langsamer</label>
+<div class="fade"><button id="minus" aria-label="0,1 Prozent weniger">−</button><input id="fader" type="range" min="-10" max="10" step="0.1" value="2"><button id="plus" aria-label="0,1 Prozent mehr">+</button></div>
+<div class="ticks" aria-hidden="true"><span>−10</span><span>−5</span><span>0</span><span>+5</span><span>+10</span></div>
+<div style="margin-top:20px"><label class="lab" for="ziel">Oder auf eine genaue Länge bringen</label><div class="row"><input id="ziel" type="text" inputmode="text" placeholder="1:30" autocomplete="off"><button id="zielb">Einstellen</button></div><div class="note" id="zieln" role="status"></div></div>
+<div class="row" id="run" style="margin-top:14px;align-items:end" hidden><div style="flex:1 1 240px"><label class="lab" for="fmt">Speichern als</label><select id="fmt"><option value="auto">Wie das Original</option><option value="mp3">MP3, höchste Stufe (320)</option><option value="wav">WAV, verlustfrei</option></select></div><button class="go" id="go">Umrechnen</button></div>
+</div></div></div></section>
+<section class="band"><div class="in">
+<h2 id="lh">So ändert sich die Länge</h2>
+<div class="len" id="len"></div>
+<ul id="list" style="margin:20px 0 32px"></ul>
+<div id="facts"><div><h3>Bleibt auf deinem Gerät</h3><p class="soft">Dein Handy, iPad oder Computer rechnet selbst. Der Song wird nirgends hochgeladen.</p></div><div><h3>Nah am Original</h3><p class="soft">Der Ton wird nicht neu berechnet. Es fallen nur winzige Stücke weg. Bei 2 % bleiben rund 98 % des Tons unverändert.</p></div><div><h3>Ohne Übersteuern</h3><p class="soft">Ist ein Song zu laut, fängt ein sanfter Limiter die Spitzen ab. Sonst bleibt er aus.</p></div></div>
+</div></section></main>
+<audio id="au" preload="auto" playsinline></audio>
+<script src="engine.js"></script>
+<script>
+{
+const $ = i => document.getElementById(i), RATES = [8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000];
+const S = { pct: 2, fmt: "auto", items: [], busy: false, exact: 0 }; let nr = 0, playing = null;
+const num = (v, d = 2) => String(+v.toFixed(d)).replace(".", ","), sign = v => (v < 0 ? "−" : "+") + num(Math.abs(v));
+const time = s => { s = Math.round(s * 10) / 10; const m = Math.floor(s / 60), r = (s - m * 60).toFixed(1).padStart(4, "0"); return m + ":" + r.replace(".", ","); };
+const tempo = () => 1 + S.pct / 100, key = () => S.pct.toFixed(4) + S.fmt;
+const el = (t, p = {}, ...c) => { const e = Object.assign(document.createElement(t), p); e.append(...c); return e; };
+
+$("chips").innerHTML = [1, 2, 3, 4, 5, 8, 10].map(p => `<button data-p="${p}">${p} %</button>`).join("");
+function setPct(v, keep) { S.pct = Math.max(-10, Math.min(10, v)); if (!keep) { S.exact = 0; $("zieln").textContent = ""; } try { localStorage.tempo = JSON.stringify({ pct: S.pct, fmt: S.fmt }); } catch {} draw(); }
+
+function draw() {
+  $("pct").textContent = S.pct ? sign(S.pct) + " %" : "0 %"; $("word").textContent = S.pct > 0 ? "schneller" : S.pct < 0 ? "langsamer" : "Original";
+  $("fader").value = S.pct; $("fader").setAttribute("aria-valuetext", sign(S.pct) + " Prozent"); $("fmt").value = S.fmt;
+  for (const b of $("chips").children) b.setAttribute("aria-pressed", Math.abs(b.dataset.p - S.pct) < 1e-9);
+  const it = S.items.find(i => i.dur), d = it ? it.dur : 92, n = d / tempo(), M = Math.max(d, n), L = $("len"); L.replaceChildren();
+  for (const [t, v, c] of [["Vorher", d, ""], ["Nachher", n, "n"]]) { const i = el("i", { className: c }); i.style.width = 100 * v / M + "%"; L.append(el("span", {}, t), i, el("span", {}, time(v))); }
+  $("lh").textContent = S.items.length > 1 ? S.items.length + " Songs" : S.items.length ? "Dein Song" : "So ändert sich die Länge (Beispiel)";
+  L.hidden = S.items.length > 1; $("pickt").textContent = S.items.length ? "Weitere Songs" : "Songs auswählen"; $("run").hidden = !S.items.length;
+  const open = S.items.filter(i => !i.bad && i.key !== key()).length, go = $("go");
+  go.disabled = S.busy || !open || !S.pct; go.textContent = S.busy ? "Rechnet …" : !S.pct ? "Prozent wählen" : open ? (open > 1 ? open + " Songs mit " : "Mit ") + sign(S.pct) + " % umrechnen" : "Fertig";
+  list();
+}
+function list() {
+  $("list").replaceChildren(...S.items.map(it => {
+    const r = it.res, info = el("div", {}, el("b", {}, it.file.name)), sm = el("small", { role: "status" });
+    sm.textContent = it.msg || (r ? `${time(it.dur)} → ${time(r.dur)} mit ${sign(it.pct)} %, ${num(100 * r.same, 0)} % unverändert${r.lim ? ", Limiter aktiv" : ""}` : it.dur ? time(it.dur) : "Wird gelesen …"); if (it.bad) sm.className = "err"; info.append(sm);
+    const b = el("div", { className: "row" }), on = playing?.it === it;
+    const pb = (w, t) => { const x = el("button", { textContent: (on && playing.w === w && !$("au").paused ? "❚❚ " : "▶ ") + t }); x.setAttribute("aria-pressed", on && playing.w === w); x.onclick = () => play(it, w); return x; };
+    if (!it.bad) b.append(pb("alt", "Original")); if (r) { b.append(pb("neu", "Neu")); const s = el("button", { className: "go", style: "min-height:44px;font-size:16px;padding:6px 18px", textContent: "Speichern" }); s.onclick = () => save(it); b.append(s); }
+    const x = el("button", { textContent: "✕", disabled: S.busy }); x.setAttribute("aria-label", it.file.name + " entfernen"); x.onclick = () => { if (on) stop(); URL.revokeObjectURL(it.url); if (it.res) URL.revokeObjectURL(it.res.url); S.items = S.items.filter(i => i !== it); draw(); }; b.append(x);
+    return el("li", {}, info, b);
+  }));
+}
+const ring = p => { $("bar").style.strokeDashoffset = 1169 * (1 - p); };
+
+// Original und Neu an derselben Stelle im Song vergleichen
+const au = $("au");
+function stop() { au.pause(); playing = null; }
+function play(it, w) {
+  if (playing?.it === it && playing.w === w) { au.paused ? au.play().catch(() => {}) : au.pause(); return; }
+  let at = 0; if (playing?.it === it) { const f = it.pct ? 1 + it.pct / 100 : 1; at = w === "neu" ? au.currentTime / f : au.currentTime * f; }
+  playing = { it, w }; au.src = w === "neu" ? it.res.url : it.url; if (at) au.addEventListener("loadedmetadata", () => { au.currentTime = at; }, { once: true });
+  au.play().catch(() => { if (w === "alt") { it.msg = "Dieses Original kann der Browser nicht abspielen, umrechnen geht trotzdem."; draw(); } });
+}
+for (const e of ["play", "pause", "ended"]) au.addEventListener(e, () => { $("rec").classList.toggle("on", !au.paused || S.busy); list(); });
+
+// Kopfdaten lesen: echte Samplerate, Bittiefe, MP3-Titel und Cover
+function head(buf) {
+  const u = new Uint8Array(buf), a = (o, s) => [...s].every((c, i) => u[o + i] === c.charCodeAt(0)), v = new DataView(buf);
+  if (a(0, "fLaC")) return { type: "flac", sr: u[18] << 12 | u[19] << 4 | u[20] >> 4, bits: ((u[20] & 1) << 4 | u[21] >> 4) + 1 };
+  if (a(0, "OggS")) { for (let i = 0; i < 200; i++) { if (a(i, "OpusHead")) return { type: "ogg", sr: 48000 }; if (a(i, "\x01vorbis")) return { type: "ogg", sr: v.getUint32(i + 12, true) }; } }
+  if (a(4, "ftyp")) { for (const s of ["mp4a", "alac"]) for (let i = 8; i < u.length - 40; i++) if (u[i] === s.charCodeAt(0) && a(i, s)) { const r = v.getUint16(i + 28); if (RATES.includes(r)) return { type: "mp4", sr: r, bits: s === "alac" ? 24 : 0 }; } return { type: "mp4", sr: 44100 }; }
+  let o = 0, tag = null; if (a(0, "ID3")) { o = 10 + (u[6] << 21 | u[7] << 14 | u[8] << 7 | u[9]) + (u[5] & 16 ? 10 : 0); tag = u.slice(0, o); }
+  for (let i = o; i < Math.min(u.length - 4, o + 200000); i++) if (u[i] === 255 && (u[i + 1] & 0xE0) === 0xE0) {
+    const ver = u[i + 1] >> 3 & 3, lay = u[i + 1] >> 1 & 3, ri = u[i + 2] >> 2 & 3;
+    if (lay === 0 && (u[i + 1] & 0xF0) === 0xF0) { const r = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000][u[i + 2] >> 2 & 15]; if (r) return { type: "aac", sr: r }; }
+    if (ver !== 1 && lay === 1 && ri !== 3 && (u[i + 2] >> 4) % 15) return { type: "mp3", sr: [44100, 48000, 32000][ri] / (ver === 3 ? 1 : ver === 2 ? 2 : 4), mono: u[i + 3] >> 6 === 3, tag };
+  }
+  return { type: "?", sr: 44100 };
+}
+const NOPE = "Das kann dein Browser nicht lesen. Versuch es mit MP3, M4A oder WAV.";
+const Off = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+async function decode(buf, sr) {
+  let c; try { c = new Off(2, 1, sr); } catch { c = new Off(2, 1, 44100); }
+  const b = await new Promise((ok, no) => { const p = c.decodeAudioData(buf, ok, no); p?.then?.(ok, no); });
+  const ch = b.numberOfChannels, x = new Float32Array(b.length * ch); for (let h = 0; h < ch; h++) { const d = b.getChannelData(h); for (let i = 0, o = h; i < d.length; i++, o += ch) x[o] = d[i]; }
+  return { x, ch, sr: b.sampleRate };
+}
+async function resample(p, sr) {
+  const n = p.x.length / p.ch, c = new Off(p.ch, Math.ceil(n * sr / p.sr), sr), b = c.createBuffer(p.ch, n, p.sr);
+  for (let h = 0; h < p.ch; h++) { const d = b.getChannelData(h); for (let i = 0; i < n; i++) d[i] = p.x[i * p.ch + h]; }
+  const s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(); const r = await c.startRendering(), x = new Float32Array(r.length * p.ch);
+  for (let h = 0; h < p.ch; h++) { const d = r.getChannelData(h); for (let i = 0; i < d.length; i++) x[i * p.ch + h] = d[i]; }
+  return { ...p, x, sr };
+}
+let worker; const getWorker = () => worker ||= Promise.all(["encoder.js", "mp3wasm.js", "decoder.js", "engine.js", "worker.js"].map(f => fetch(f).then(r => { if (!r.ok) throw Error("Die Seite konnte nicht ganz geladen werden. Bitte neu laden."); return r.text(); }))).then(t => new Worker(URL.createObjectURL(new Blob([t.join("\n;\n")], { type: "text/javascript" })))).catch(e => { worker = null; throw e; });
+
+const ask = (w, msg, move) => new Promise((ok, no) => {
+  w.onmessage = ({ data: d }) => { if (d.p && S.busy) ring(d.p); if (d.error) no(Error(d.error)); if (d.done || d.retry) ok(d.done); };
+  w.onerror = () => { worker = null; no(Error("Das hat nicht geklappt. Vielleicht ist der Song zu lang für dieses Gerät.")); };
+  w.postMessage(msg, move);
+});
+// Beim Oeffnen einmal alles mit einem kurzen Ton durchspielen: rechnen, MP3 schreiben, MP3 lesen
+const ready = (async () => {
+  const say = t => { $("ready").textContent = t; };
+  try {
+    const w = await getWorker(), x = new Float32Array(88200).map((_, i) => .5 * Math.sin((i >> 1) * .0627)), a = await ask(w, { pct: 2, kind: "mp3", x, ch: 2, sr: 44100 }, [x.buffer]);
+    const b = await a.blob.arrayBuffer(), c = await ask(w, { pct: -2, kind: "wav", bits: 16, mp3: b }, [b]); if (!c || Math.abs(c.dur - 1) > .12) throw Error("Selbsttest");
+    say("Dieses Gerät ist bereit.");
+  } catch (e) { say("Umrechnen klappt in diesem Browser nicht. Bitte aktualisiere ihn oder nimm einen anderen."); console.error(e); }
+})();
+
+async function convert(it) {
+  await ready;
+  const buf = await it.file.arrayBuffer(); let p = readPcm(buf), h = {}; const pcm = !!p;
+  if (!p) h = head(buf); const own = h.type === "mp3" && !it.retry;
+  if (!p && !own) { try { p = await decode(buf, h.sr); } catch { throw Error(NOPE); } }
+  const kind = S.fmt === "auto" ? (pcm || h.type === "flac" || h.bits ? "wav" : "mp3") : S.fmt;
+  if (p && kind === "mp3" && !RATES.includes(p.sr)) p = await resample(p, p.sr % 11025 ? 48000 : 44100);
+  const pct = S.pct, exact = S.exact, k = key(), w = await getWorker();
+  const m = { pct, exact, kind, bits: p?.bits || h.bits || 24, flt: p?.flt, tag: kind === "mp3" ? h.tag : null };
+  const r = own ? await ask(w, { ...m, mp3: buf, mono: h.mono }, [buf]) : await ask(w, { ...m, x: p.x, ch: p.ch, sr: p.sr }, [p.x.buffer]);
+  if (!r) { it.retry = true; return convert(it); }
+  it.dur = r.old;
+  if (it.res) URL.revokeObjectURL(it.res.url);
+  r.name = it.file.name.replace(/\.[^.]+$/, "") + ` (${pct < 0 ? "-" : "+"}${num(Math.abs(pct))}%).${kind}`; r.url = URL.createObjectURL(r.blob);
+  Object.assign(it, { res: r, pct, key: k, msg: "" });
+}
+$("go").onclick = async () => {
+  if (S.busy) return; S.busy = true; stop(); $("rec").classList.add("on"); draw();
+  for (const it of S.items.filter(i => !i.bad && i.key !== key())) { it.msg = "Rechnet …"; ring(.02); list(); try { await convert(it); } catch (e) { it.msg = e.message; it.bad = true; } draw(); }
+  S.busy = false; ring(0); $("rec").classList.remove("on"); draw(); if (innerWidth <= 700) $("lh").scrollIntoView({ block: "start" });
+};
+
+function save(it) {
+  const r = it.res; el("a", { href: r.url, download: r.name }).click();
+  it.msg = "Der Song landet bei deinen Downloads."; list();
+}
+
+async function add(files) {
+  if (S.exact && files.length) setPct(Math.round(S.pct * 10) / 10);   // Ziellaenge gilt nur fuer einen Song
+  for (const file of files) {
+    const it = { id: ++nr, file, url: URL.createObjectURL(file) }; S.items.push(it); draw();
+    const a = new Audio(); a.preload = "metadata"; a.onloadedmetadata = () => { if (isFinite(a.duration) && !it.dur) it.dur = a.duration; draw(); };
+    a.onerror = async () => { if (it.dur) return; try { const b = await file.arrayBuffer(); let p = readPcm(b); if (!p) { const h = head(b); p = await decode(b, h.sr); } it.dur = p.x.length / p.ch / p.sr; } catch { it.bad = true; it.msg = NOPE; } draw(); };
+    a.src = it.url;
+  }
+}
+$("file").onchange = e => { add([...e.target.files]); e.target.value = ""; };
+const D = $("drop"); D.ondragover = e => { e.preventDefault(); D.classList.add("over"); }; D.ondragleave = e => { if (!D.contains(e.relatedTarget)) D.classList.remove("over"); }; D.ondrop = e => { e.preventDefault(); D.classList.remove("over"); add([...e.dataTransfer.files]); };
+$("chips").onclick = e => { const b = e.target.closest("button"); if (b) setPct(+b.dataset.p); };
+$("fader").oninput = e => setPct(Math.round(e.target.value * 10) / 10);
+$("minus").onclick = () => setPct(Math.round(S.pct * 10 - 1) / 10); $("plus").onclick = () => setPct(Math.round(S.pct * 10 + 1) / 10);
+$("fmt").onchange = e => { S.fmt = e.target.value; setPct(S.pct, true); };
+const goal = () => {
+  const m = $("ziel").value.trim().replace(",", ".").match(/^(?:(\d+):)?(\d+(?:\.\d+)?)$/), it = S.items.filter(i => i.dur), say = t => { $("zieln").textContent = t; };
+  if (!m) return say("Bitte so eingeben: 1:30"); if (!it.length) return say("Wähle zuerst einen Song aus."); if (it.length > 1) return say("Das geht nur mit einem einzelnen Song.");
+  const s = (+m[1] || 0) * 60 + +m[2], p = (it[0].dur / s - 1) * 100; if (!s || Math.abs(p) > 10) return say(s ? `Dafür wären ${sign(p)} % nötig. Möglich sind höchstens 10 %.` : "Bitte so eingeben: 1:30");
+  S.exact = s; setPct(p, true); say(`${sign(p)} % bringen den Song auf ${time(s)}.`);
+};
+$("zielb").onclick = goal; $("ziel").onkeydown = e => { if (e.key === "Enter") goal(); };
+
+const start = d => { let o = d; if (!o?.pct && o?.pct !== 0) try { o = JSON.parse(localStorage.tempo || "{}"); } catch { o = {}; } if (["auto", "mp3", "wav"].includes(o.fmt)) S.fmt = o.fmt; setPct(typeof o.pct === "number" ? Math.round(o.pct * 10) / 10 : 2); };
+start({});
+}
+</script></body></html>
